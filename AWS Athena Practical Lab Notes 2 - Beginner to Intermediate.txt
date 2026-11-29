@@ -1,0 +1,393 @@
+🟡 AWS Athena Practical Lab Session 2 - Metadata Management, Query Validation and AWS Glue Data Catalog Integration
+====================================================================================================================
+
+🎯 Objective :
+Understand how Athena stores and manages metadata, how AWS Glue Data Catalog integrates with Athena, and  how to validate Table definitions, 
+Schema information, Query execution details, Query result files, and Metadata properties
+
+
+🟢 Database Discovery and Validation
+------------------------------------
+Purpose: Understand how to identify databases available in Athena.
+
+📌 Validation Performed ➔  SHOW DATABASES
+
+✅ Verified:
+🔸 athena_db
+🔸 default
+
+💡 Learning:
+🔸 Databases are logical containers used to organize tables.
+🔸 Database metadata is maintained in AWS Glue Data Catalog.
+🔸 SHOW DATABASES is a metadata operation and does not scan data files stored in Amazon S3.
+
+
+🟢 Table Discovery and Validation
+-----------------------------------
+Purpose: Understand how Athena discovers and displays tables within a database.
+
+📌 Validation Performed  ➔ SHOW TABLES
+
+✅ Verified Tables:
+🔸 emp_parquet_table
+🔸 employee_csv
+🔸 employee_json
+🔸 employee_parquet
+🔸 employee_parquet_file
+🔸 employee_parquet_index
+🔸 employee_parquet1
+
+💡 Learning:
+🔸 SHOW TABLES retrieves metadata information.
+🔸 Athena does not read source files from S3 while displaying table names.
+🔸 Both manually created tables and CTAS-generated tables are displayed.
+
+
+🟢 Table Structure Validation
+---------------------------------
+Purpose: Understand how to inspect table schema information.
+
+📌 Validation Performed:
+🔸 DESCRIBE employee_csv
+🔸 DESCRIBE employee_json
+🔸 DESCRIBE employee_parquet_file
+
+💡 Learning:
+🔸 DESCRIBE displays column names and data types.
+🔸 DESCRIBE is a metadata operation.
+🔸 JSON tables display "from deserializer" because Athena uses JsonSerDe to parse JSON records.
+
+
+🟢 Table Definition Validation
+-------------------------------
+Purpose: Understand how Athena stores complete table definitions.
+
+📌 Validation Performed:
+🔸 SHOW CREATE TABLE employee_csv
+🔸 SHOW CREATE TABLE employee_json
+🔸 SHOW CREATE TABLE employee_parquet_file
+🔸 SHOW CREATE TABLE emp_parquet_table
+
+💡 Learning:
+🔸 SHOW CREATE TABLE returns the original DDL definition.
+🔸 Reveals Location, SerDe, InputFormat, OutputFormat, and Table Properties.
+🔸 Useful for troubleshooting and understanding metadata configuration.
+🔸 SHOW CREATE TABLE is one of the quickest ways to understand how Athena interprets a table.
+🔸 It can be used to recreate the same table definition in another Athena environment.
+
+
+🟢 CSV Metadata Validation
+----------------------------
+Purpose: Understand how Athena stores metadata for CSV files.
+
+✅ Verified:
+🔸 ROW FORMAT DELIMITED
+🔸 FIELDS TERMINATED BY ','
+🔸 TextInputFormat
+🔸 skip.header.line.count = 1
+🔸 S3 Location
+
+💡 Learning:
+🔸 CSV files require delimiter information.
+🔸 Athena treats CSV files as text data.
+🔸 Athena depends entirely on table metadata because CSV files do not store schema information.
+🔸 Header-skipping behavior is stored as metadata.
+🔸 Athena requires explicit metadata such as column names, data types, delimiters, and header handling information because CSV files do not contain schema information internally.
+
+
+🟢 JSON Metadata Validation
+------------------------------
+Purpose: Understand how Athena parses and queries JSON files.
+
+✅ Verified:
+🔸 JsonSerDe
+🔸 TextInputFormat
+🔸 S3 Location
+
+Understanding JsonSerDe:
+🔸 JSON data is semi-structured.
+🔸 Athena cannot interpret JSON files directly.
+🔸 JsonSerDe converts JSON records into rows and columns.
+
+Example JSON:
+🔸 {"id":1,"fname":"Sham","lname":"G","age":30}
+
+Maps to:
+🔸 id → 1
+🔸 fname → Sham
+🔸 lname → G
+🔸 age → 30
+
+💡 Learning:
+🔸 Athena relies on JsonSerDe for JSON parsing.
+🔸 JSON metadata includes deserialization information.
+🔸 Actual JSON files remain in Amazon S3.
+🔸 JsonSerDe automatically maps JSON attributes to Athena columns during query execution.
+
+
+🟢 Parquet Metadata Validation
+-------------------------------
+Purpose: Understand how Athena reads Parquet files.
+
+✅ Verified:
+🔸 ParquetHiveSerDe
+🔸 MapredParquetInputFormat
+🔸 MapredParquetOutputFormat
+🔸 S3 Location
+
+💡 Learning:
+🔸 Parquet contains embedded schema information.
+🔸 Delimiter configuration is not required.
+🔸 Header-skipping configuration is not required.
+🔸 Parquet is a self-describing file format.
+🔸 Athena can read schema information directly from Parquet metadata without requiring delimiter or header configuration.
+
+
+🟢 CTAS Metadata Validation
+-----------------------------
+Purpose: Understand metadata created by CTAS operations.
+
+Validated Tables:
+🔸 employee_parquet
+🔸 employee_parquet1
+🔸 emp_parquet_table
+
+👉 Observations:
+🔸 CTAS-generated tables are internally stored as External Tables.
+🔸 Athena generated Parquet files automatically.
+🔸 Metadata contains additional properties.
+
+✅ Verified:
+🔸 parquet.compression = GZIP
+🔸 trino_query_id
+🔸 trino_version
+
+💡 Learning:
+🔸 Athena automatically applies GZIP compression.
+🔸 CTAS metadata contains query execution information.
+🔸 Athena records additional storage properties for CTAS-generated tables.
+🔸 CTAS creates both metadata and new data files, unlike CREATE EXTERNAL TABLE which creates only metadata.
+
+
+🟢 Query History Validation
+-----------------------------
+Purpose: Understand query execution tracking.
+
+📘 Navigation:
+--------------
+Athena
+⬇️
+Recent Queries
+
+
+✅ Verified:
+🔸 Query History
+🔸 Query Status
+🔸 Query Duration
+🔸 Query Execution Time
+
+💡 Learning:
+🔸 Athena stores query execution history.
+🔸 Query history helps with troubleshooting and auditing.
+
+
+🟢 Query Runtime and Data Scan Validation
+------------------------------------------
+Purpose: Understand query execution statistics.
+
+
+✅ Verified:
+🔸 Query Runtime
+🔸 Execution Duration
+🔸 Data Scanned
+
+👉 Observations:
+🔸 Metadata queries scanned 0 MB.
+
+💡 Learning:
+🔸 SHOW DATABASES
+🔸 SHOW TABLES
+🔸 DESCRIBE
+🔸 SHOW CREATE TABLE
+
+operate only on metadata.
+🔸 No actual data files were scanned.
+🔸 Metadata operations typically complete faster than data queries because Athena only reads metadata.
+
+
+🟢 Athena Query Result Location Validation
+-------------------------------------------
+Purpose: Understand where Athena stores query output.
+
+
+✅ Verified Location:
+🔸 s3://chennai-dba-community/athena-lab/athena-results/
+
+💡 Learning:
+🔸 Athena stores query output separately from source data.
+🔸 Query output files are automatically generated in the configured results location.
+
+
+🟢 Athena Query Result Files Validation
+----------------------------------------
+Purpose: Understand files generated after query execution.
+
+✅ Verified:
+🔸 Query Output Files (.txt)
+🔸 Query Metadata Files (.txt.metadata)
+
+💡 Learning:
+🔸 Every query generates a unique Query Execution ID.
+🔸 Athena stores result files and metadata files separately.
+
+
+🟢 AWS Glue Data Catalog Validation
+------------------------------------
+Purpose: Understand where Athena metadata is stored.
+
+📘 Navigation:
+---------------
+AWS Glue
+⬇️
+Data Catalog
+⬇️
+Databases
+
+
+✅ Verified:
+🔸 athena_db
+🔸 default
+
+💡 Learning:
+🔸 Athena databases are stored in AWS Glue Data Catalog.
+🔸 Glue acts as the central metadata repository.
+🔸 Multiple AWS services such as Athena, Glue, EMR, and Redshift Spectrum can access the same Glue Catalog metadata.
+
+
+🟢 AWS Glue Table Validation
+-----------------------------
+Purpose:Validate Athena tables in Glue Catalog.
+
+
+📘 Navigation:
+--------------
+AWS Glue
+⬇️
+Data Catalog
+⬇️
+Tables
+
+
+✅ Verified:
+🔸 employee_csv
+🔸 employee_json
+🔸 employee_parquet_file
+🔸 employee_parquet
+🔸 employee_parquet1
+🔸 employee_parquet_index
+🔸 emp_parquet_table
+
+💡 Learning:
+🔸 Tables created in Athena automatically appear in Glue Catalog.
+🔸 AWS Glue Catalog acts as the centralized metadata repository for Athena tables.
+
+🟢 AWS Glue Schema Validation
+------------------------------
+Purpose: Validate schema information stored in Glue.
+
+✅ Verified:
+🔸 Column Names
+🔸 Data Types
+🔸 Table Schema
+
+💡 Learning:
+🔸 Schema information stored in Glue matches Athena metadata.
+🔸 Athena and Glue share the same metadata definitions.
+🔸 Changes to table metadata are reflected across both Athena and Glue.
+
+
+🟢 Advanced Properties Validation
+-----------------------------------
+Purpose: Understand additional metadata maintained by Glue.
+
+✅ Verified:
+🔸 InputFormat
+🔸 OutputFormat
+🔸 SerDe
+🔸 field.delim
+🔸 skip.header.line.count
+🔸 EXTERNAL = TRUE
+
+💡 Learning:
+🔸 Glue stores advanced metadata used by Athena.
+🔸 Athena reads these properties during query execution.
+
+
+🟢 Athena vs Glue Metadata Validation
+--------------------------------------
+Purpose:  Verify metadata consistency.
+
+✅ Validated:
+🔸 Table Names
+🔸 Column Names
+🔸 Data Types
+🔸 S3 Locations
+🔸 SerDe Information
+🔸 Table Properties
+
+💡 Learning:
+🔸 Athena and Glue use the same metadata repository.
+🔸 Metadata remains synchronized between Athena and Glue.
+🔸 Changes made through Athena are reflected in Glue Catalog because both services work with the same metadata repository.
+
+
+🎯 Final Learning Outcome
+----------------------------
+Successfully validated the Athena Metadata Architecture:
+
+Amazon S3 (Data Files)
+⬇️
+AWS Glue Data Catalog (Metadata)
+⬇️
+AWS Athena (Serverless Query Engine)
+⬇️
+Query Results
+
+📌 More accurate:
+-----------------
+
+User Query
+⬇️
+AWS Athena
+⬇️
+AWS Glue Data Catalog (Metadata Lookup)
+⬇️
+Amazon S3 (Data Files)
+⬇️
+Query Results
+
+
+📌 Architecture Understanding
+🔸 Data files reside in Amazon S3.
+🔸 Metadata resides in AWS Glue Data Catalog.
+🔸 Athena uses Glue Catalog metadata to locate and understand the data stored in Amazon S3.
+🔸 Athena reads the actual data directly from Amazon S3 during query execution.
+🔸 Query results are returned to the user and stored in the configured Athena Results Location.
+
+
+⭐ Key Learnings:
+🔸 Athena stores and manages metadata through AWS Glue Data Catalog.
+🔸 Athena does not maintain a separate metadata repository.
+🔸 SHOW DATABASES, SHOW TABLES, DESCRIBE, and SHOW CREATE TABLE are metadata operations.
+🔸 Metadata operations generally do not scan Amazon S3 data files and therefore typically show 0 MB scanned.
+🔸 SHOW CREATE TABLE is one of the most valuable commands for understanding table definitions, storage format, SerDe configuration, S3 locations, and table properties.
+🔸 Athena and AWS Glue share a common metadata repository, ensuring metadata consistency across services.
+🔸 CSV, JSON, Parquet, and CTAS-generated tables store metadata differently based on their file format and storage characteristics.
+🔸 JsonSerDe is used to deserialize semi-structured JSON data into rows and columns that Athena can query.
+🔸 Parquet is a self-describing file format and contains embedded schema information.
+🔸 CTAS-generated Parquet tables contain additional metadata such as compression settings and query-generation details.
+🔸 AWS Glue Catalog metadata can be accessed by multiple AWS analytics services including Athena, AWS Glue, EMR, and Redshift Spectrum.
+🔸 Metadata validation is an important troubleshooting technique for Athena query issues.
+🔸 Understanding metadata is critical for troubleshooting Athena table, schema, and query-related issues.
+
+✅ AWS Athena Practical Lab Session 2 Completed Successfully.
