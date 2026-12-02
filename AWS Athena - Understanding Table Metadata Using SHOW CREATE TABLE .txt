@@ -1,0 +1,240 @@
+🟢 Understanding Table Metadata Using SHOW CREATE TABLE in Athena
+-------------------------------------------------------------------
+
+📌 Purpose: Understand how Athena stores metadata differently for CSV, JSON, Parquet, and CTAS-generated tables.
+
+📘 employee_csv
+------------------
+📌 Important Metadata Verified:
+🔸 ROW FORMAT DELIMITED
+🔸 FIELDS TERMINATED BY ','
+🔸 TextInputFormat
+🔸 HiveIgnoreKeyTextOutputFormat
+🔸 LOCATION = s3://chennai-dba-community/athena-lab/csv
+🔸 skip.header.line.count = 1
+
+💡 Learning:
+🔸 Athena treats CSV files as delimited text files.
+🔸 Column separation is controlled through the delimiter configuration.
+🔸 Header handling is stored as metadata.
+🔸 CSV files do not contain embedded schema information.
+🔸 Athena depends entirely on table metadata to interpret CSV data correctly.
+
+👉 Metadata Analysis Using SHOW CREATE TABLE
+----------------------------------------------
+SQL❯ CREATE EXTERNAL TABLE `employee_csv`(
+  `id` int, 
+  `fname` string, 
+  `lname` string, 
+  `age` int)
+ROW FORMAT DELIMITED 
+  FIELDS TERMINATED BY ',' 
+STORED AS INPUTFORMAT 
+  'org.apache.hadoop.mapred.TextInputFormat' 
+OUTPUTFORMAT 
+  'org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat'
+LOCATION
+  's3://chennai-dba-community/athena-lab/csv'
+TBLPROPERTIES (
+  'skip.header.line.count'='1', 
+  'transient_lastDdlTime'='1795012557')
+
+
+📌 Key Metadata Components from SHOW CREATE TABLE:
+----------------------------------------------------
+🔸 ROW FORMAT DELIMITED        ➔  Used to identify the file as a delimiter-based text file.
+🔸 FIELDS TERMINATED BY ','    ➔  Specifies the column separator used in the CSV file.
+🔸 TextInputFormat             ➔  Indicates that Athena reads the file as plain text.
+🔸 LOCATION                    ➔  Identifies the S3 folder containing the CSV files.
+🔸 skip.header.line.count = 1  ➔  Instructs Athena to skip the first row during query execution.
+
+
+📘 employee_json
+------------------
+📌 Important Metadata Verified:
+🔸 JsonSerDe
+🔸 TextInputFormat
+🔸 IgnoreKeyTextOutputFormat
+🔸 COMMENT 'from deserializer'
+🔸 LOCATION = s3://chennai-dba-community/athena-lab/json
+
+💡 Learning:
+🔸 JSON files require a deserializer.
+🔸 JsonSerDe converts JSON attributes into Athena columns.
+🔸 Athena obtains schema information through the deserialization process.
+🔸 JSON metadata contains deserializer-related information not present in CSV tables.
+🔸 Actual JSON documents remain stored in Amazon S3.
+
+
+👉 Metadata Analysis Using SHOW CREATE TABLE
+--------------------------------------------
+SQL❯ CREATE EXTERNAL TABLE `employee_json`(
+  `id` int COMMENT 'from deserializer', 
+  `fname` string COMMENT 'from deserializer', 
+  `lname` string COMMENT 'from deserializer', 
+  `age` int COMMENT 'from deserializer')
+ROW FORMAT SERDE 
+  'org.openx.data.jsonserde.JsonSerDe' 
+STORED AS INPUTFORMAT 
+  'org.apache.hadoop.mapred.TextInputFormat' 
+OUTPUTFORMAT 
+  'org.apache.hadoop.hive.ql.io.IgnoreKeyTextOutputFormat'
+LOCATION
+  's3://chennai-dba-community/athena-lab/json'
+TBLPROPERTIES (
+  'transient_lastDdlTime'='1795012812')
+
+  
+📌 Key Metadata Components from SHOW CREATE TABLE:
+----------------------------------------------------
+🔸 JsonSerDe 					 ➔ Converts JSON attributes into rows and columns that Athena can query.
+🔸 COMMENT 'from deserializer'   ➔ Column metadata obtained through deserialization.
+🔸 TextInputFormat 				 ➔ JSON files are read as text files.
+🔸 LOCATION 					 ➔ Identifies the S3 folder containing the JSON files.
+
+
+📘 employee_parquet_file
+--------------------------
+📌 Important Metadata Verified:
+🔸 ParquetHiveSerDe
+🔸 MapredParquetInputFormat
+🔸 MapredParquetOutputFormat
+🔸 LOCATION = s3://chennai-dba-community/athena-lab/parquet
+
+💡 Learning:
+🔸 Athena identified the files as Parquet format.
+🔸 Athena used Parquet-specific components to read the files.
+🔸 Athena did not require delimiter information.
+🔸 Athena did not require header-skipping configuration.
+🔸 Athena was able to understand the Parquet schema and metadata automatically.
+🔸 Athena obtained the file location from the metadata and read the files directly from Amazon S3.
+
+👉 Metadata Analysis Using SHOW CREATE TABLE
+-----------------------------------------------
+SQL❯ CREATE EXTERNAL TABLE `employee_parquet_file`(
+  `id` int, 
+  `fname` string, 
+  `lname` string, 
+  `age` int)
+ROW FORMAT SERDE 
+  'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe' 
+STORED AS INPUTFORMAT 
+  'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat' 
+OUTPUTFORMAT 
+  'org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat'
+LOCATION
+  's3://chennai-dba-community/athena-lab/parquet'
+TBLPROPERTIES (
+  'transient_lastDdlTime'='1795024210')
+
+
+📌 Key Metadata Components from SHOW CREATE TABLE:
+🔸 ROW FORMAT SERDE        ➔ org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe
+🔸 STORED AS INPUTFORMAT   ➔ org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat
+🔸 OUTPUTFORMAT            ➔ org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat
+🔸 LOCATION                ➔ s3://chennai-dba-community/athena-lab/parquet
+
+📌 Metadata Interpretation:
+🔶 ROW FORMAT SERDE 
+🔸 Tells Athena how to understand and interpret the file format.
+🔸 ParquetHiveSerDe is responsible for reading Schema information and metadata stored inside the Parquet file.
+
+🔶 STORED AS INPUTFORMAT
+🔸 Tells Athena how to read the data files from Amazon S3.
+🔸 MapredParquetInputFormat is responsible for reading the Parquet data files.
+
+🔶 LOCATION
+🔸 Identifies the Amazon S3 folder that contains the Parquet files.
+🔸 Athena reads Parquet files directly from this location during query execution.
+
+🔶 TBLPROPERTIES
+🔸 Stores additional table-level metadata and configuration information.
+🔸 For this table , transient_lastDdlTime='1795024210'
+🔸 Represents the last time the table definition (DDL) was modified.
+🔸 Athena and AWS Glue use table properties to store metadata associated with the table definition.
+
+💡 Simple Understanding
+🔸 LOCATION 		→ Where are the files?
+🔸 INPUTFORMAT 		→ How should Athena read the files?
+🔸 ROW FORMAT SERDE → How should Athena understand the file structure and schema?
+🔸 OUTPUTFORMAT 	→ How should Parquet-formatted data be handled internally?
+🔸 TBLPROPERTIES 	→ Additional metadata and table configuration information.
+
+📘 CTAS Generated Table - EMPLOYEE_PARQUET_TAB3
+-------------------------------------------------
+📌 Important Metadata Verified:
+🔸 parquet.compression = GZIP
+🔸 trino_query_id
+🔸 trino_version
+🔸 auto.purge
+🔸 transactional
+🔸 LOCATION
+
+💡 Learning:
+🔸 The table was created using CTAS (CREATE TABLE AS SELECT).
+🔸 Athena automatically generated Parquet files.
+🔸 Athena automatically applied GZIP compression.
+🔸 Athena generated additional execution and storage metadata.
+🔸 CTAS creates both metadata and data files.
+🔸 Unlike CREATE EXTERNAL TABLE, Athena participates in generating the dataset.
+
+👉 Metadata Analysis Using SHOW CREATE TABLE
+-----------------------------------------------
+SQL❯ CREATE EXTERNAL TABLE `EMPLOYEE_PARQUET_TAB3`(
+  `id` int, 
+  `fname` string, 
+  `lname` string, 
+  `age` int)
+ROW FORMAT SERDE 
+  'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe' 
+STORED AS INPUTFORMAT 
+  'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat' 
+OUTPUTFORMAT 
+  'org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat'
+LOCATION
+  's3://chennai-dba-community/athena-lab/athena-results/Unsaved/2026/12/02/tables/14d2797e-157e-435b-81dd-dd2a76572e50'
+TBLPROPERTIES (
+  'auto.purge'='false', 
+  'has_encrypted_data'='false', 
+  'numFiles'='-1', 
+  'parquet.compression'='GZIP', 
+  'totalSize'='-1', 
+  'transactional'='false', 
+  'trino_query_id'='20261202_073004_00007_fwy4w', 
+  'trino_version'='0.215-24710-g569a4b0')
+  
+📌 Key Metadata Components from SHOW CREATE TABLE:
+🔸 parquet.compression = GZIP  ➔ Athena automatically compressed the generated Parquet files.
+🔸 trino_query_id  			   ➔ Unique query identifier used to create the CTAS table.
+🔸 trino_version 			   ➔ Trino engine version used during CTAS execution.
+🔸 auto.purge 				   ➔ Table-level storage management property.
+🔸 transactional 			   ➔ Indicates transactional behavior metadata.
+🔸 LOCATION 				   ➔ Amazon S3 folder where Athena generated the Parquet files.
+
+
+👉  CTAS (Create Table As Select) is used when Athena needs to create a new table and generate a new dataset from the results of a query.
+
+Example:
+SQL❯ CREATE TABLE EMPLOYEE_PARQUET_TAB3
+WITH (format='PARQUET')
+AS
+SELECT * FROM employee_csv;
+
+What Happens During CTAS?
+🔸 Athena reads data from the source table.
+🔸 Athena generates new Parquet files based on the SELECT query results.
+🔸 The newly generated files are stored in Amazon S3.
+🔸 Athena creates metadata for the new table in AWS Glue Data Catalog.
+🔸 The generated table becomes available for querying.
+
+📌 Validation Performed  ➔  SHOW CREATE TABLE EMPLOYEE_PARQUET_TAB3;
+📌 Output                ➔  CREATE EXTERNAL TABLE EMPLOYEE_PARQUET_TAB3 ...
+
+👉 Observation:
+🔸 Even though the table was created using CREATE TABLE AS SELECT, Athena displays it as CREATE EXTERNAL TABLE when SHOW CREATE TABLE is executed.
+
+📌 Why Does Athena Show CREATE EXTERNAL TABLE?
+🔸 Athena does not store table data internally.
+🔸 Athena stores all table data externally in Amazon S3.
+🔸 AWS Glue Data Catalog stores the metadata.
+🔸 Since the generated data files are stored outside Athena in Amazon S3, the table is internally represented as an External Table.
